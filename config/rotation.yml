@@ -1,0 +1,4 @@
+order: [fintech, legal, smb, devtools]
+advance_on: post_merge
+cadence: daily
+max_runs_per_week: 7

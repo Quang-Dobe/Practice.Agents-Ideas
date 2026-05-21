@@ -1,0 +1,20 @@
+fintech:
+  reddit: [personalfinance, fintech, financialindependence]
+  stackexchange: [money.stackexchange.com]
+  hn_query: "fintech OR \"personal finance\" OR banking"
+  web_seed: ["fintech pain points 2026", "personal finance frustrations"]
+legal:
+  reddit: [legaladvice, smallbusiness]
+  stackexchange: [law.stackexchange.com]
+  hn_query: "legal OR compliance OR contracts"
+  web_seed: ["legal tech gaps", "compliance pain SMB"]
+smb:
+  reddit: [smallbusiness, Entrepreneur]
+  stackexchange: [workplace.stackexchange.com]
+  hn_query: "small business OR SMB"
+  web_seed: ["small business operational pain"]
+devtools:
+  reddit: [programming, devops, ExperiencedDevs]
+  stackexchange: [stackoverflow.com, softwareengineering.stackexchange.com]
+  hn_query: "dev tools OR DX OR developer experience"
+  web_seed: ["developer productivity 2026", "DX pain"]
