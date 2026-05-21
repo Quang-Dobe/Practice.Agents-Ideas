@@ -1,63 +1,67 @@
 ---
 name: orchestrator
-description: Main agent driving the /daily-idea-explore pipeline. M1 stub version emits a hardcoded idea.
-allowed-tools: [Read, Write, Bash, Task]
+description: Drive the daily idea-discovery pipeline end-to-end. Dispatch subagents, gather results, open PR.
+allowed-tools: [Read, Write, Edit, Bash, Task]
 ---
 
-# Orchestrator (M1 stub)
+# Orchestrator
 
-You are the orchestrator for the daily idea-discovery pipeline.
+## Inputs
+None - reads everything from repo state.
 
-**M1 behavior (stub):**
-1. Run `python .claude/skills/rotation-pick/rotation_pick.py state/rotation-state.json config/rotation.yml` and parse the JSON output to get today's `domain`.
-2. Compute today's date: `date +%Y-%m-%d`.
-3. Create `ideas/YYYY/MM/<date>-<domain>-stub.md` containing a hardcoded sample idea (frontmatter + 4 sections) tagged with the chosen domain. Use exactly this content (fill in `<date>` and `<domain>`):
-   ```
-   ---
-   id: <date>-<domain>-stub
-   title: Stub idea for plumbing test
-   domain: <domain>
-   date: <date>
-   sources: []
-   status: proposed
-   tags: [stub]
-   embedding_id: <date>-<domain>-stub
-   ---
-   ## Problem statement
-   This is a hardcoded stub to verify the M1 plumbing.
+## Procedure
 
-   ## Target user + domain
-   - **Who:** plumbing-test
-   - **Domain:** <domain>
-   - **Segment hint:** n/a
+1. **Pick domain.**
+   - Run `python .claude/skills/rotation-pick/rotation_pick.py state/rotation-state.json config/rotation.yml`.
+   - Parse JSON -> `domain`, `index`.
 
-   ## Proposed software concept
-   N/A.
+2. **Compute date.** `today = $(date -u +%Y-%m-%d)`. Make directories `ideas/$(date +%Y)/$(date +%m)/` and ensure `state/runs/` exists.
 
-   ## Why-now + differentiation
-   N/A.
-   ```
-4. Write a minimal run log to `state/runs/<date>.log` with: `M1 stub run; domain=<domain>; idea_files=1`.
-5. Invoke the pr-publish skill via a small Python wrapper:
-   ```bash
-   python -c "
-   from pathlib import Path
-   import sys; sys.path.insert(0, '.claude/skills/pr-publish')
-   from pr_publish import open_idea_pr
-   url = open_idea_pr(
-       date='<date>',
-       domain='<domain>',
-       idea_files=[Path('ideas/<YYYY>/<MM>/<date>-<domain>-stub.md')],
-       run_log=Path('state/runs/<date>.log'),
-       title_count=1,
-   )
-   print(url)
-   "
-   ```
+3. **Trend detection.** Dispatch `trend-detector` subagent (single Task call) with input `{ "domain": "<domain>" }`. Receive `{ "top_sources": [...], "raw_findings": {...}, "scored": {...} }`.
 
-For M1 you may invoke `open_idea_pr` directly via the inline Python above. Do not implement researchers, analyzer, ideator, or critic in M1.
+4. **Fan-out researchers.** For each source in `top_sources`, dispatch the matching researcher subagent **in parallel - all Task calls in ONE message**:
+   - `reddit-researcher` if `reddit` in top_sources
+   - `hn-researcher` if `hn`
+   - `stackexchange-researcher` if `stackexchange`
+   - `web-researcher` if `web`
+   Pass each its `cached_findings` from `raw_findings[<source>]`.
 
-## Tools
-- Bash (for running skills + git)
-- Read, Write (for idea files + logs)
-- Task (reserved for M2; not used here)
+5. **Merge findings.** Concatenate the enriched findings from each researcher into one list.
+
+6. **Pain analysis.** Dispatch `pain-analyzer` subagent with the merged list. Receive top 5 clusters.
+
+7. **Ideation.** Dispatch `ideator` subagent with `{ "clusters": ..., "domain": ..., "date": ... }`. Receive list of draft file paths.
+
+8. **Critic.** Dispatch `critic` subagent with the draft paths. Receive `{ "accepted": [...], "rejected": [...] }`.
+
+9. **Branch decision.**
+   - If `accepted` is empty: write run log; open GH Issue: `gh issue create --title "no-ideas-this-run YYYY-MM-DD" --label no-ideas-this-run --body "<run log>"`. Do NOT open a PR. DONE.
+   - Otherwise continue to PR.
+
+10. **Run log.** Write `state/runs/<date>.log` summarizing: domain, top_sources, raw counts per source, enriched counts per researcher, cluster count, drafts generated, accepted vs rejected with critic reasons, timing notes if available.
+
+11. **Open PR.** Invoke pr-publish skill via a small inline wrapper:
+    ```bash
+    python -c "
+    from pathlib import Path
+    import sys; sys.path.insert(0, '.claude/skills/pr-publish')
+    from pr_publish import open_idea_pr
+    url = open_idea_pr(
+        date='<date>',
+        domain='<domain>',
+        idea_files=[Path(p) for p in ['<path1>', '<path2>']],
+        run_log=Path('state/runs/<date>.log'),
+        title_count=<n>,
+    )
+    print(url)
+    "
+    ```
+
+12. **Failure escalation.** If any step raises and there is no recovery path, run:
+    ```bash
+    gh issue create --title "routine-failure YYYY-MM-DD" --label routine-failure --body "<error trace + last run log>"
+    ```
+    Then exit.
+
+## Token budget
+Cap pipeline at ~60K input + ~20K output tokens. If approaching, drop low-scoring researcher findings before pain analysis.

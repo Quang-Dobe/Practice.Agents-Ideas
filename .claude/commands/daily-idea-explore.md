@@ -1,18 +1,17 @@
 ---
-description: Daily idea discovery — M1 stub (hardcoded idea, exercises plumbing only).
-allowed-tools: [Task, Bash, Read, Write, Edit]
+description: Daily idea discovery - mines pain across rotating domains, drafts 1-3 idea briefs, opens auto-merge PR.
+allowed-tools: [Task, Bash, Read, Write, Edit, WebSearch, WebFetch]
 ---
 
-Dispatch the `orchestrator` agent.
+Dispatch the `orchestrator` agent. The orchestrator follows its procedure (see `.claude/agents/orchestrator.md`):
 
-Pass these inputs:
-- Repository root: current working directory.
-- Today's date: shell-computed.
+1. Pick today's domain via `rotation-pick`.
+2. Trend Detector picks top 1-2 sources.
+3. Researchers (only the picked ones) run in PARALLEL - single message, multiple Task calls.
+4. Pain Analyzer clusters + ranks.
+5. Ideator drafts 1-3 idea MDs.
+6. Critic dedups + quality-gates; rejects bad drafts.
+7. PR Publisher opens auto-merge PR (if >=1 draft accepted), OR opens `no-ideas-this-run` issue.
+8. Any pipeline crash -> `routine-failure` GH Issue.
 
-The orchestrator follows its M1 stub procedure:
-1. Pick domain via rotation-pick skill.
-2. Write hardcoded stub idea MD under `ideas/YYYY/MM/`.
-3. Write minimal run log under `state/runs/`.
-4. Open PR via pr-publish skill with `auto-merge` label.
-
-Report the PR URL when complete.
+Report the PR URL or the issue URL when complete.
