@@ -1,0 +1,22 @@
+{
+  "hits": [
+    {
+      "objectID": "12345",
+      "title": "Ask HN: What's broken in personal finance tools?",
+      "url": null,
+      "story_text": "I've tried Mint, YNAB, Copilot. None handle joint accounts well.",
+      "points": 215,
+      "num_comments": 142,
+      "created_at_i": 1716249600
+    },
+    {
+      "objectID": "67890",
+      "title": "Show HN: My side project",
+      "url": "https://example.com",
+      "story_text": null,
+      "points": 4,
+      "num_comments": 2,
+      "created_at_i": 1716249600
+    }
+  ]
+}
