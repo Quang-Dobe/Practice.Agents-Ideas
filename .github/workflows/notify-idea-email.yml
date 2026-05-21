@@ -1,0 +1,62 @@
+name: notify-idea-email
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ideas/**.md'
+
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install pyyaml
+
+      - name: Identify new idea files
+        id: new
+        run: |
+          before=${{ github.event.before }}
+          after=${{ github.event.after }}
+          if [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            files=$(git ls-files 'ideas/**.md')
+          else
+            files=$(git diff --name-only --diff-filter=A "$before" "$after" -- 'ideas/**.md')
+          fi
+          echo "files<<EOF" >> $GITHUB_OUTPUT
+          echo "$files" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Render and send one email per idea
+        if: steps.new.outputs.files != ''
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          EMAIL_TO: ${{ vars.EMAIL_TO }}
+        run: |
+          set -e
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            python scripts/render_idea_email.py "$f" > /tmp/email.txt
+            subject=$(head -n 1 /tmp/email.txt)
+            body=$(tail -n +3 /tmp/email.txt)
+            SUBJECT="$subject" BODY="$body" python - <<'PY'
+          import os, smtplib
+          from email.message import EmailMessage
+          msg = EmailMessage()
+          msg["From"] = os.environ["SMTP_USER"]
+          msg["To"] = os.environ["EMAIL_TO"]
+          msg["Subject"] = os.environ["SUBJECT"]
+          msg.set_content(os.environ["BODY"])
+          with smtplib.SMTP(os.environ["SMTP_HOST"], int(os.environ["SMTP_PORT"])) as s:
+              s.starttls()
+              s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"])
+              s.send_message(msg)
+          print("sent:", os.environ["SUBJECT"])
+          PY
+          done <<< "${{ steps.new.outputs.files }}"

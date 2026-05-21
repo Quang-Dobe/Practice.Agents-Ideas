@@ -1,0 +1,88 @@
+name: on-merge-update-state
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ideas/**.md'
+
+permissions:
+  contents: write
+
+jobs:
+  update-state:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -e ".[dev]"
+
+      - name: Identify new idea files in this push
+        id: new
+        run: |
+          before=${{ github.event.before }}
+          after=${{ github.event.after }}
+          if [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            files=$(git ls-files 'ideas/**.md')
+          else
+            files=$(git diff --name-only --diff-filter=A "$before" "$after" -- 'ideas/**.md')
+          fi
+          echo "files<<EOF" >> $GITHUB_OUTPUT
+          echo "$files" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Append embeddings
+        if: steps.new.outputs.files != ''
+        env:
+          HF_INFERENCE_TOKEN: ${{ secrets.HF_INFERENCE_TOKEN }}
+        run: |
+          files=$(echo "${{ steps.new.outputs.files }}" | tr '\n' ' ')
+          python scripts/recompute_embeddings.py state/embeddings.jsonl $files
+
+      - name: Update state/index.md
+        if: steps.new.outputs.files != ''
+        run: |
+          python - <<'PY'
+          import re, yaml
+          from pathlib import Path
+          files_blob = """${{ steps.new.outputs.files }}"""
+          files = [Path(p) for p in files_blob.strip().splitlines() if p.strip()]
+          idx = Path("state/index.md")
+          rows = []
+          for p in files:
+              t = p.read_text(encoding="utf-8")
+              m = re.match(r"^---\n(.*?)\n---\n", t, flags=re.DOTALL)
+              fm = yaml.safe_load(m.group(1))
+              prob_m = re.search(r"## Problem statement\s*\n(.*?)(?:\n## |\Z)", t[m.end():], flags=re.DOTALL)
+              summary = (prob_m.group(1).strip().split("\n")[0] if prob_m else "")[:120]
+              rows.append(f"| {fm['id']} | {fm['date']} | {fm['domain']} | {fm['title']} | {summary} |")
+          with idx.open("a", encoding="utf-8") as f:
+              for r in rows:
+                  f.write(r + "\n")
+          PY
+
+      - name: Bump rotation state
+        run: |
+          python - <<'PY'
+          import json, yaml
+          from datetime import datetime, timezone
+          state = json.loads(open("state/rotation-state.json").read())
+          order = yaml.safe_load(open("config/rotation.yml").read())["order"]
+          state["last_index"] = (state["last_index"] + 1) % len(order)
+          now = datetime.now(timezone.utc).isoformat()
+          state["last_advance_at"] = now
+          state["last_run_at"] = now
+          open("state/rotation-state.json", "w").write(json.dumps(state, indent=2))
+          PY
+
+      - name: Commit state changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/embeddings.jsonl state/index.md state/rotation-state.json
+          git diff --cached --quiet && exit 0
+          date=$(date -u +%Y-%m-%d)
+          git commit -m "[state] post-merge update for $date"
+          git push
