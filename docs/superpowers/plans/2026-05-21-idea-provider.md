@@ -292,7 +292,7 @@ def test_pick_advances_index(tmp_path):
 
     result = pick_domain(state, config)
 
-    assert result == {"domain": "devtools", "index": 2}
+    assert result == {"domain": "smb", "index": 2}
 ```
 
 - [ ] **Step 2: Set up conftest.py for sys.path**
