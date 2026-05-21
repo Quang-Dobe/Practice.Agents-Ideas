@@ -1,0 +1,13 @@
+# Claude Routine schedule config.
+# M1: NOT activated yet — invoke manually only.
+# M5 activates the cron.
+name: daily-idea-run
+description: Daily idea discovery via /daily-idea-explore slash command.
+slash_command: /daily-idea-explore
+schedule:
+  # cron: "0 9 * * *"   # daily 09:00 UTC — uncomment in M5
+  enabled: false
+manual_trigger: true
+secrets_required:
+  - HF_INFERENCE_TOKEN
+  - GH_PAT
