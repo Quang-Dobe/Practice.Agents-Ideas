@@ -1,0 +1,16 @@
+[project]
+name = "idea-provider"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "requests>=2.31",
+  "pyyaml>=6.0",
+  "huggingface_hub>=0.20",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-mock>=3.12"]
+
+[tool.pytest.ini_options]
+testpaths = [".claude/skills", "tests", "scripts"]
+python_files = "test_*.py"
