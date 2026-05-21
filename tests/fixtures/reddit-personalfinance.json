@@ -1,0 +1,24 @@
+{
+  "data": {
+    "children": [
+      {"data": {
+        "id": "abc123",
+        "title": "Splitwise is a nightmare for roommates",
+        "selftext": "We've tried Splitwise but reconciling with Venmo every month is a nightmare. Half the group forgets to settle up.",
+        "ups": 412,
+        "num_comments": 87,
+        "permalink": "/r/personalfinance/comments/abc123/splitwise/",
+        "created_utc": 1716249600
+      }},
+      {"data": {
+        "id": "def456",
+        "title": "Cat picture",
+        "selftext": "Look at my cat.",
+        "ups": 3,
+        "num_comments": 1,
+        "permalink": "/r/personalfinance/comments/def456/cat/",
+        "created_utc": 1716249600
+      }}
+    ]
+  }
+}
