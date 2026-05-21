@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-import pytest
 
 from rotation_pick import pick_domain
 
