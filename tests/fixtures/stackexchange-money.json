@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "question_id": 12345,
+      "title": "How to track shared expenses across 5 roommates?",
+      "body_markdown": "I have 5 roommates and we share rent, utilities, groceries...",
+      "score": 87,
+      "view_count": 5400,
+      "answer_count": 4,
+      "link": "https://money.stackexchange.com/questions/12345/..."
+    },
+    {
+      "question_id": 67890,
+      "title": "What is APR?",
+      "body_markdown": "Simple FAQ question.",
+      "score": 2,
+      "view_count": 100,
+      "answer_count": 1,
+      "link": "https://money.stackexchange.com/questions/67890/..."
+    }
+  ]
+}
