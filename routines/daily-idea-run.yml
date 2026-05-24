@@ -1,6 +1,8 @@
 name: daily-idea-run
 description: Daily idea discovery via /daily-idea-explore slash command.
 slash_command: /daily-idea-explore
+prompt_file: routines/daily-idea-run.prompt.md   # self-contained Claude Routine prompt
+repo: quang-dobe/practice.agents-ideas
 schedule:
   cron: "0 9 * * *"   # daily 09:00 UTC
   enabled: true
@@ -10,6 +12,6 @@ secrets_required:
   - GH_PAT
 on_failure:
   open_github_issue:
-    repo: tdquangcr/idea-provider
+    repo: quang-dobe/practice.agents-ideas
     label: routine-failure
     title_template: "routine-failure {{date}}"
