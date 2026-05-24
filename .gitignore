@@ -5,3 +5,4 @@ __pycache__/
 .env
 *.egg-info/
 .claude/settings.local.json
+docs/memory
