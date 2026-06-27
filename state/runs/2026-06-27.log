@@ -1,0 +1,43 @@
+# Daily Idea-Discovery Run — 2026-06-27
+
+Domain: fintech (rotation index 0)
+
+## Trend detection
+top_sources: stackexchange, hn
+scored: reddit=0 (HTTP 403 blocked), hn=65, stackexchange=5281, web=0 (null scores treated as 0)
+
+## Raw findings per source (from trend scan cache)
+- reddit: 0 (blocked 403)
+- hn: 1 cached (+expanded by researcher)
+- stackexchange: 30 fetched (top 12 cached)
+- web: 5 (unscored, not selected)
+
+## Enriched findings per researcher
+- stackexchange-researcher: 8 findings enriched (top-voted answer snippets + pain)
+- hn-researcher: 4 findings (1 cached + 3 added via Algolia search)
+- merged total: 12
+
+## Pain analysis
+clusters returned: 5 (top 5)
+1. Beginner investing & everyday financial literacy — agg 811
+2. Consumer scam & fraud detection — agg 662
+3. Open Banking API standardization & secure bank connectivity — agg 290
+4. KYC onboarding & identity-document compliance — agg 254
+5. Crypto tax treatment & cost-basis reconstruction — agg 189
+
+## Ideation
+drafts generated: 2 (top 2 clusters by aggregate score)
+- ideas/2026/06/2026-06-27-fintech-first-money-decisions-coach.md (cluster 1)
+- ideas/2026/06/2026-06-27-fintech-scam-vetting-second-opinion.md (cluster 2)
+
+## Critic
+accepted: 2
+- 2026-06-27-fintech-first-money-decisions-coach.md
+- 2026-06-27-fintech-scam-vetting-second-opinion.md
+rejected: 0
+Notes: dedup ran in degraded mode (no HF_INFERENCE_TOKEN, huggingface_hub not installed; embeddings store empty so title-substring fallback found no collisions). LLM judge scored both >=3 on novelty/evidence/coherence. No embeddings recorded (avoids corrupting future dedup with placeholder vectors).
+
+## Environment notes
+- PyYAML missing -> installed via python -m pip install pyyaml (rotation-pick).
+- requests module missing -> installed by trend-detector.
+- reddit-researcher not dispatched (reddit not in top_sources; source returned 403 in scan).
